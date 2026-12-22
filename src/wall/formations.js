@@ -61,6 +61,16 @@ export const KEYS = ROWS.flatMap((row, r) => {
   })
 })
 
+// cada forma só é calculada quando é precisa pela primeira vez, para a página abrir mais depressa
+const lazy = (makers) => {
+  const forms = []
+  makers.forEach((maker, i) => {
+    let form
+    Object.defineProperty(forms, i, { enumerable: true, get: () => (form ??= maker()) })
+  })
+  return forms
+}
+
 export function build(aspect) {
   const L = layout(aspect)
   const P = L.portrait
@@ -106,7 +116,7 @@ export function build(aspect) {
   const facing = (normal, side) => orient(side, new Vector3().crossVectors(normal, side), normal)
 
   // antes do nome: as teclas chegam soltas
-  const loose = make((i, h) => ({
+  const loose = () => make((i, h) => ({
     ...away([h.x * 1.25 + (chance(i, 1) - 0.5) * 10, h.y * 1.25 + (chance(i, 2) - 0.5) * 10, 14 + chance(i, 3) * 34]),
   }))
 
@@ -114,7 +124,7 @@ export function build(aspect) {
   const { lines, step, nameTop } = L
   const nameLeft = Math.round((L.width - Math.max(...lines.map((l) => l.width))) / 2)
   const isName = (v) => lines.some(({ cells }, k) => cells.has(`${v.c - nameLeft},${v.r - nameTop - k * step}`))
-  const name = make((i, h) => {
+  const name = () => make((i, h) => {
     const v = visible(h)
     const delay = radial(h) + chance(i) * 0.3
     if (isName(v)) return { p: [h.x, h.y, 0.55], tint: ORANGE, ink: 0.9, delay }
@@ -126,7 +136,7 @@ export function build(aspect) {
   const age = write('14', scale)
   const ageLeft = P ? Math.round((L.width - age.width) / 2) : L.width - age.width - 6
   const ageTop = P ? Math.round(L.height * 0.13) : Math.round((L.height - 7 * scale) / 2)
-  const fourteen = make((i, h) => {
+  const fourteen = () => make((i, h) => {
     const v = visible(h)
     const on = age.cells.has(`${v.c - ageLeft},${v.r - ageTop}`)
     return {
@@ -142,7 +152,7 @@ export function build(aspect) {
   const land = mapRows - 6
   const mapX = P ? 0 : 12
   const mapY = P ? mapRows * cell * 0.24 : 0
-  const country = make((i) => {
+  const country = () => make((i) => {
     const c = i % mapCols
     const r = Math.floor(i / mapCols)
     if (r >= mapRows) return away([mapX, mapY, -3])
@@ -158,7 +168,7 @@ export function build(aspect) {
   }, { lift: 5 })
 
   // Código: um túnel
-  const tunnel = make((i) => {
+  const tunnel = () => make((i) => {
     const a = i % TUBE.around
     const ring = Math.floor(i / TUBE.around)
     const angle = ((a + 0.5) / TUBE.around) * Math.PI * 2
@@ -178,7 +188,7 @@ export function build(aspect) {
   const cells = [...tag.cells].map((c) => c.split(',').map(Number))
   const tagSize = P ? 0.34 : 0.4
   const tagX = P ? 0 : 9.5
-  const web = make((i) => {
+  const web = () => make((i) => {
     const layer = Math.floor(i / cells.length)
     if (layer > 9) return away([tagX, 0, DEPTH.web])
     const [c, r] = cells[i % cells.length]
@@ -198,7 +208,7 @@ export function build(aspect) {
   const Y = new Vector3(0, 1, 0)
   const Z = new Vector3(0, 0, 1)
   const SIDES = [[Z, X, ORANGE], [X, Z.clone().negate(), GRAPHITE], [Y, X, GREEN], [Z.clone().negate(), X.clone().negate(), BONE], [X.clone().negate(), Z, GREY], [Y.clone().negate(), X, SOOT]]
-  const cube = make((i) => {
+  const cube = () => make((i) => {
     const f = Math.floor(i / (side * side))
     if (f > 5) return away([cubeX, cubeY, DEPTH.cube])
     const [normal, right, tint] = SIDES[f]
@@ -214,7 +224,7 @@ export function build(aspect) {
   const helixY = P ? 10 : 0
   const strand = Math.floor((n * 0.42) / 5) * 5
   const tilt = new Quaternion().setFromAxisAngle(Z, -0.32)
-  const helix = make((i) => {
+  const helix = () => make((i) => {
     const which = Math.floor(i / strand)
     let at, normal, tangent, extra
     if (which < 2) {
@@ -266,7 +276,7 @@ export function build(aspect) {
     walked += gaps[k]
   })
   const STEPS = [BONE, GREEN, SOOT, GREY]
-  const loop = make((i) => {
+  const loop = () => make((i) => {
     const a = Math.floor(i / around20)
     if (a >= track.length) return away([loopX, loopY, DEPTH.loop])
     const along = track[(a + 1) % track.length].clone().sub(track[(a - 1 + track.length) % track.length]).normalize()
@@ -337,7 +347,7 @@ export function build(aspect) {
   const grass = n - parts.length
   const perRow = Math.ceil(Math.sqrt(grass * 1.25))
   const gap = 27 / perRow
-  const house = make((i) => {
+  const house = () => make((i) => {
     if (i < parts.length) return { ...parts[i], delay: i < roof ? 0.5 + chance(i) * 0.3 : chance(i) * 0.6 }
     const k = i - parts.length
     const x = ((k % perRow) - (perRow - 1) / 2) * gap
@@ -352,7 +362,7 @@ export function build(aspect) {
 
   // Ecrãs: um chão ondulado por baixo das imagens
   const wide = Math.ceil(Math.sqrt(n * 0.8))
-  const floor = make((i) => {
+  const floor = () => make((i) => {
     const x = ((i % wide) - (wide - 1) / 2) * 1.35
     const z = Math.floor(i / wide) * 1.35
     const wave = Math.sin(x * 0.22) * 1.1 + Math.sin(z * 0.19 + x * 0.08) * 1.3
@@ -367,7 +377,7 @@ export function build(aspect) {
   const streets = Math.ceil(Math.sqrt(n * 1.3))
   const cityX = P ? 0 : 12
   const cityY = P ? 5 : -4
-  const city = make((i) => {
+  const city = () => make((i) => {
     const c = i % streets
     const r = Math.floor(i / streets)
     const x = (c - (streets - 1) / 2) * block
@@ -390,7 +400,7 @@ export function build(aspect) {
   const boardY = P ? 9 : 0
   const plateCols = 37
   const plate = plateCols * 14
-  const keyboard = make((i) => {
+  const keyboard = () => make((i) => {
     if (i < KEYS.length) {
       const { char, wide: w, x, y } = KEYS[i]
       const accent = !char && w === 2.25
@@ -415,7 +425,7 @@ export function build(aspect) {
 
   // Fim: a parede com um lugar vazio
   const spot = home(key)
-  const last = make((i, h) => {
+  const last = () => make((i, h) => {
     if (i === key) return { p: [h.x + 1.15, h.y + 1.1, DEPTH.end + 2], tint: BONE, glyph: code('+'), ink: 1, delay: 0.6 }
     return {
       p: [h.x, h.y, DEPTH.end], tint: inFrame(visible(h)) ? ORANGE : chance(i, 7) > 0.85 ? SOOT : GRAPHITE, ink: 0.16,
@@ -425,6 +435,6 @@ export function build(aspect) {
 
   return {
     ...L, n, key, roof, spot, map: { w: mapCols * cell, h: mapRows * cell },
-    forms: [loose, name, fourteen, country, tunnel, web, cube, helix, loop, house, floor, city, keyboard, last],
+    forms: lazy([loose, name, fourteen, country, tunnel, web, cube, helix, loop, house, floor, city, keyboard, last]),
   }
 }

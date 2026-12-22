@@ -4,7 +4,7 @@ import { active, blast, createHole, hold, release, shade, step } from './hole.js
 import { START, WORDS, score, type as play } from './typing.js'
 import { virar } from './wall/virar.js'
 
-const INTRO = 2.4 // segundos que a parede demora a montar-se à chegada
+const INTRO = 0.9 // segundos que a parede demora a montar-se à chegada
 
 // Um só relógio: lê o scroll, suaviza-o e entrega a mesma posição ao 3D e aos textos.
 export function useTimeline(root, canvas) {
@@ -49,7 +49,7 @@ export function useTimeline(root, canvas) {
       }
       set(stage, 'background-color', `rgb(${color.join(', ')})`)
       scenes.forEach((el, i) => {
-        const enter = i === 0 ? ease(ramp(intro, 0.55, 1)) : ease(ramp(s, i - 0.24, i + 0.02))
+        const enter = i === 0 ? ease(ramp(intro, 0, 0.5)) : ease(ramp(s, i - 0.24, i + 0.02))
         const leave = i === scenes.length - 1 ? 0 : ease(ramp(s, i + 0.4, i + 0.58))
         set(el, '--in', enter.toFixed(3))
         set(el, '--out', leave.toFixed(3))
@@ -78,7 +78,7 @@ export function useTimeline(root, canvas) {
       const dt = Math.min(0.05, elapsed)
       const target = read()
       s ??= target
-      s = calm.matches || Math.abs(target - s) < 0.0002 ? target : s + (target - s) * (1 - Math.exp(-dt * 14))
+      s = calm.matches || Math.abs(target - s) < 0.0002 ? target : s + (target - s) * (1 - Math.exp(-dt * 24))
       if (wall || main.classList.contains('no-webgl')) intro = calm.matches ? 1 : clamp(intro + dt / INTRO)
       step(hole, dt)
       const color = shade(background(s), hole)
@@ -180,6 +180,8 @@ export function useTimeline(root, canvas) {
         wall = createWall(canvas.current)
         measure()
         wake()
+        const prepare = () => !gone && wall.prepare() && setTimeout(prepare, 30)
+        setTimeout(prepare, 400)
       })
       .catch((error) => {
         if (gone) return

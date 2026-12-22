@@ -130,7 +130,7 @@ export default function App() {
           <div className="strip" style={{ '--steps': PROJECTS.length - 1 }}>
             {PROJECTS.map(({ image, name, text, link }) => (
               <figure key={name}>
-                <img src={image} width="1280" height="800" loading="lazy" decoding="async" alt={link ? `Página de entrada: ${name}` : `Três momentos do anúncio ${name}`} />
+                <img src={image} width="1280" height="800" loading="lazy" decoding="async" fetchPriority="low" alt={link ? `Página de entrada: ${name}` : `Três momentos do anúncio ${name}`} />
                 <figcaption>
                   <strong>{name}</strong> {text}
                   {link && <a href={link} target="_blank" rel="noreferrer" aria-label={`Ver o site ${name}`}>Ver o site</a>}

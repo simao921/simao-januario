@@ -183,8 +183,11 @@ export function createWall(canvas) {
   const geometry = keycap()
   let world, mesh, path, tint, face, wide, aspect, width
   let drawn = null
-  let quality = Math.min(window.devicePixelRatio, 1.5)
+  let pending = 0 // próxima forma por calcular
+  let quality = Math.min(window.devicePixelRatio, 1.35)
   let slow = 0
+  let shadows = true
+  let turn = 0
 
   // letras carregadas no teclado do visitante: código da letra e força, que se vai perdendo
   const pressed = new Map()
@@ -213,6 +216,7 @@ export function createWall(canvas) {
     mesh.frustumCulled = false
     scene.add(mesh)
     path = route(world, aspect)
+    pending = 0
   }
 
   function resize() {
@@ -226,13 +230,14 @@ export function createWall(canvas) {
       aspect = next
       width = canvas.clientWidth
       // no telemóvel não há sombras: desenhá-las obriga a passar duas vezes por todas as teclas
-      sun.castShadow = width >= 700
+      sun.castShadow = shadows && width >= 700
       sun.shadow.map?.dispose()
       sun.shadow.map = null
-      sun.shadow.mapSize.set(1536, 1536)
+      sun.shadow.mapSize.set(1024, 1024)
       rebuild()
     }
     drawn = null
+    turn = 0
   }
 
   function arrange(s, hole, unit) {
@@ -357,6 +362,10 @@ export function createWall(canvas) {
   resize()
 
   return {
+    // calcula uma forma por chamada, nos tempos mortos; devolve false quando estão todas prontas
+    prepare() {
+      return pending < world.forms.length && Boolean(world.forms[pending++])
+    },
     nameEnd: () => world.nameEnd,
     count: () => world.n,
     resize,
@@ -374,11 +383,17 @@ export function createWall(canvas) {
     leave() {
       touch.wanted = 0
     },
-    // baixa a resolução, e só ela, quando a máquina não acompanha (dt em segundos)
+    // quando a máquina não acompanha (dt em segundos), tira primeiro as sombras e depois baixa a resolução
     pace(dt) {
       slow = dt > 0.022 ? slow + 1 : Math.max(0, slow - 1)
-      if (slow < 24 || quality <= 1) return
+      if (slow < 12) return
       slow = 0
+      if (sun.castShadow) {
+        shadows = sun.castShadow = false
+        drawn = null
+        return
+      }
+      if (quality <= 1) return
       quality = Math.max(1, quality - 0.25)
       resize()
     },
@@ -444,7 +459,9 @@ export function createWall(canvas) {
       scene.fog.far = v[6]
       scene.fog.near = v[6] * 0.12
       sun.shadow.intensity = clamp(v[7]) * 0.55
-      sun.shadow.autoUpdate = v[7] > 0.01
+      // as sombras refazem-se fotograma sim, fotograma não: custa metade e não se nota
+      sun.shadow.autoUpdate = false
+      sun.shadow.needsUpdate = v[7] > 0.01 && turn++ % 2 === 0
       lamp.intensity = 26 * (1 - clamp(v[7]))
       lamp.position.copy(camera.position)
       sun.target.position.set(v[3], v[4], v[5])
