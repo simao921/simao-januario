@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
-import { LAST, background, clamp, ease, ramp, toScene, toScreens } from './motion.js'
+import { GLIDE, LAST, background, clamp, ease, ramp, toScene, toScreens } from './motion.js'
 import { active, blast, createHole, hold, release, shade, step } from './hole.js'
 import { START, WORDS, score, type as play } from './typing.js'
 import { virar } from './wall/virar.js'
 
-const INTRO = 0.9 // segundos que a parede demora a montar-se à chegada
+const INTRO = 1.4 // segundos que a parede demora a montar-se à chegada
 
 // Um só relógio: lê o scroll, suaviza-o e entrega a mesma posição ao 3D e aos textos.
 export function useTimeline(root, canvas) {
@@ -78,7 +78,7 @@ export function useTimeline(root, canvas) {
       const dt = Math.min(0.05, elapsed)
       const target = read()
       s ??= target
-      s = calm.matches || Math.abs(target - s) < 0.0002 ? target : s + (target - s) * (1 - Math.exp(-dt * 24))
+      s = calm.matches || Math.abs(target - s) < 0.0002 ? target : s + (target - s) * (1 - Math.exp(-dt * GLIDE))
       if (wall || main.classList.contains('no-webgl')) intro = calm.matches ? 1 : clamp(intro + dt / INTRO)
       step(hole, dt)
       const color = shade(background(s), hole)

@@ -1,6 +1,8 @@
 export const SCENES = 13
 // ecrãs de scroll que cada cena ocupa
-export const SCENE_SCREENS = 1.3
+export const SCENE_SCREENS = 2.3
+// ritmo com que a página segue o scroll: mais baixo é mais lento e suave
+export const GLIDE = 4.5
 // a última cena acaba a meio, já sem transição para outra
 export const LAST = SCENES - 1 + 0.46
 
@@ -9,7 +11,7 @@ export const ramp = (x, a, b) => clamp((x - a) / (b - a))
 export const ease = (t) => t * t * (3 - 2 * t)
 
 // A galeria tem scroll a mais, para dar tempo de ver cada projeto.
-export const GALLERY = { from: 9.04, to: 9.44, extra: 1.5 }
+export const GALLERY = { from: 9.04, to: 9.44, extra: 2.4 }
 export const toScreens = (s) => s * SCENE_SCREENS + GALLERY.extra * ramp(s, GALLERY.from, GALLERY.to)
 export const toScene = (screens) => {
   const start = toScreens(GALLERY.from)
