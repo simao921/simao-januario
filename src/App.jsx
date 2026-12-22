@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { LAST, SCENES, SCENE_SCREENS } from './motion.js'
+import { LAST, SCENES, toScreens } from './motion.js'
 import { useTimeline } from './useTimeline.js'
 import source from './wall/virar.js?raw'
 import marta from './img/marta.jpg'
@@ -57,9 +57,9 @@ export default function App() {
   useTimeline(root, canvas)
 
   return (
-    <main ref={root} style={{ '--scenes': SCENES, '--screens': SCENE_SCREENS }}>
+    <main ref={root} style={{ '--screens': toScreens(LAST) + 1 }}>
       {CHAPTERS.map(([id], i) => (
-        <i className="anchor" id={id} key={id} style={{ '--i': i }} />
+        <i className="anchor" id={id} key={id} style={{ '--at': i && toScreens(i + 0.06) }} />
       ))}
       <div className="stage">
         <canvas ref={canvas} aria-hidden="true" />
@@ -130,7 +130,7 @@ export default function App() {
           <div className="strip" style={{ '--steps': PROJECTS.length - 1 }}>
             {PROJECTS.map(({ image, name, text, link }) => (
               <figure key={name}>
-                <img src={image} width="1280" height="800" alt={link ? `Página de entrada: ${name}` : `Três momentos do anúncio ${name}`} />
+                <img src={image} width="1280" height="800" loading="lazy" decoding="async" alt={link ? `Página de entrada: ${name}` : `Três momentos do anúncio ${name}`} />
                 <figcaption>
                   <strong>{name}</strong> {text}
                   {link && <a href={link} target="_blank" rel="noreferrer" aria-label={`Ver o site ${name}`}>Ver o site</a>}
@@ -143,7 +143,7 @@ export default function App() {
         <Scene name="numeros">
           <Lines lines={['Este site,', 'em números.']} />
           <p className="body">Nenhuma destas formas foi descarregada. São todas calculadas por código.</p>
-          <Facts items={[['Cenas', SCENES], ['Teclas em 3D', <span data-live="total" key="t">milhares</span>], ['Modelos descarregados', 0], ['Altura da página', `${Math.round(LAST * SCENE_SCREENS + 1)} ecrãs`]]} />
+          <Facts items={[['Cenas', SCENES], ['Teclas em 3D', <span data-live="total" key="t">milhares</span>], ['Modelos descarregados', 0], ['Altura da página', `${Math.round(toScreens(LAST) + 1)} ecrãs`]]} />
         </Scene>
 
         <Scene name="teclado">

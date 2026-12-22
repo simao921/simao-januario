@@ -5,6 +5,7 @@ import {
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { DEPTH, build } from './formations.js'
 import { code, legends } from './legends.js'
 import { virar } from './virar.js'
@@ -35,34 +36,34 @@ function route(w, aspect) {
   const keys = [
     [-1, [0, -6, wall * 1.1], [0, 0, 0], 500, 1],
     [0, [0, 0, wall], [0, 0, 0], 500, 1],
-    [0.42, [P ? -4 : -9, -7, wall * 0.9], [0, 0, 0], 500, 1],
-    [0.75, [0, -13, wall * 0.78], [0, 1, 0], 500, 1],
-    [1.05, [P ? 3 : 10, -5, wall * 0.93], [0, 0, 0], 500, 1],
-    [1.42, [P ? -3 : -6, 3, wall * 0.95], [0, 0, 0], 500, 1],
-    [2, [P ? -24 : -36, -14, map * (P ? 0.88 : 0.76)], [0, P ? 0 : -1, 0], 500, 1],
-    [2.42, [P ? -6 : -10, -34, map * (P ? 0.84 : 0.72)], [0, P ? 0 : -3, 0], 500, 1],
+    [0.42, [P ? -2 : -4, -3, wall * 0.96], [0, 0, 0], 500, 1],
+    [0.75, [0, -6, wall * 0.9], [0, 0, 0], 500, 1],
+    [1.05, [P ? 1 : 4, -2, wall * 0.96], [0, 0, 0], 500, 1],
+    [1.42, [0, 0, wall * 0.96], [0, 0, 0], 500, 1],
+    [2, [P ? -22 : -34, -16, map * (P ? 0.88 : 0.76)], [0, P ? 0 : -1, 0], 500, 1],
+    [2.42, [P ? -15 : -24, -22, map * (P ? 0.88 : 0.75)], [0, P ? 0 : -2, 0], 500, 1],
     [2.75, [8, -2, map * 0.8], [0, 0, 0], 220, 0.5],
     [3, [0, 0, 30], [0, 0, 0], 48, 0],
     [3.42, [0, 0, -14], [0, 0, -44], 48, 0],
     [3.7, [0, 0, -40], [0, 0, -80], 160, 0.6],
-    [4, [P ? -8 : -14, -5, web + dWeb], [0, 0, web], 500, 1],
-    [4.42, [P ? 9 : 22, 7, web + dWeb * 0.86], [0, 0, web], 500, 1],
+    [4, [P ? -7 : -12, -4, web + dWeb], [0, 0, web], 500, 1],
+    [4.42, [P ? -1 : -2, 0, web + dWeb * 0.96], [0, 0, web], 500, 1],
     [5, [P ? -24 : -30, P ? 18 : 13, cube + dCube * 0.84], [0, 0, cube], 500, 1],
-    [5.42, [P ? -13 : -10, P ? 22 : 17, cube + dCube * 0.8], [0, 0, cube], 500, 1],
-    [6, [-9, -7, helix + dHelix], [0, 0, helix], 500, 1],
-    [6.42, [11, 9, helix + dHelix * 0.92], [0, 0, helix], 500, 1],
-    [7, [P ? -8 : -16, 9, loop + dLoop], [0, 0, loop], 500, 1],
-    [7.42, [P ? 8 : 14, -7, loop + dLoop * 0.94], [0, 0, loop], 500, 1],
+    [5.42, [P ? -18 : -22, P ? 20 : 15, cube + dCube * 0.83], [0, 0, cube], 500, 1],
+    [6, [-6, -4, helix + dHelix], [0, 0, helix], 500, 1],
+    [6.42, [2, 2, helix + dHelix * 0.98], [0, 0, helix], 500, 1],
+    [7, [P ? -6 : -12, 6, loop + dLoop], [0, 0, loop], 500, 1],
+    [7.42, [P ? -1 : -2, 1, loop + dLoop * 0.98], [0, 0, loop], 500, 1],
     [8, [P ? -13 : -22, P ? 13 : 9, house + dHouse], [0, 0, house], 500, 1],
-    [8.42, [P ? 12 : 27, P ? 9 : 5, house + dHouse * 0.9], [0, 0, house], 500, 1],
+    [8.42, [P ? -6 : -8, P ? 11 : 7, house + dHouse * 0.97], [0, 0, house], 500, 1],
     [9, [0, 3, floor + 44], [0, -1, floor], 105, 0.9],
     [9.42, [0, 1.5, floor + 24], [0, -1, floor - 20], 105, 0.9],
     [10, [P ? -14 : -22, P ? 26 : 24, city + dCity * 0.86], [0, 0, city], 500, 1],
-    [10.42, [P ? 12 : 26, P ? 20 : 15, city + dCity * 0.82], [0, 0, city], 500, 1],
+    [10.42, [P ? -5 : -8, P ? 24 : 21, city + dCity * 0.85], [0, 0, city], 500, 1],
     [11, [P ? 0 : -8, P ? -14 : -19, keyboard + dKeys * 0.93], [0, 0, keyboard], 500, 1],
-    [11.42, [P ? 0 : 5, P ? -9 : -11, keyboard + dKeys * 0.93], [0, 0, keyboard], 500, 1],
-    [11.9, [0, -8, end + wall * 0.8], [0, 0, end], 500, 1],
-    [12.3, [nearX + 2, nearY - 2.5, end + near * 1.06], [nearX, nearY, end], 500, 1],
+    [11.42, [P ? 0 : -3, P ? -12 : -15, keyboard + dKeys * 0.93], [0, 0, keyboard], 500, 1],
+    [11.9, [0, -4, end + wall * 0.8], [0, 0, end], 500, 1],
+    [12.3, [nearX + 1, nearY - 1.5, end + near * 1.06], [nearX, nearY, end], 500, 1],
     [12.46, [nearX, nearY - 0.6, end + near], [nearX, nearY, end], 500, 1],
   ]
   return new CubicInterpolant(
@@ -87,7 +88,8 @@ function keycap() {
       normal.setXYZ(i, dish.x, dish.y, dish.z)
     }
   }
-  return shape
+  // vértices partilhados: a placa gráfica trabalha três vezes menos por tecla
+  return mergeVertices(shape)
 }
 
 function plastic(map) {
@@ -223,10 +225,11 @@ export function createWall(canvas) {
     if (!world || width !== canvas.clientWidth || Math.abs(next / aspect - 1) > 0.2) {
       aspect = next
       width = canvas.clientWidth
-      const size = width < 700 ? 1024 : 1536
+      // no telemóvel não há sombras: desenhá-las obriga a passar duas vezes por todas as teclas
+      sun.castShadow = width >= 700
       sun.shadow.map?.dispose()
       sun.shadow.map = null
-      sun.shadow.mapSize.set(size, size)
+      sun.shadow.mapSize.set(1536, 1536)
       rebuild()
     }
     drawn = null
@@ -263,7 +266,7 @@ export function createWall(canvas) {
       if (roofing && i < world.roof) y += landing * (from === 8 ? 1 : e) * (9 + ((i * 0.618) % 1) * 7)
       let size = a.size[i] + (b.size[i] - a.size[i]) * e
 
-      let angle = half + Math.PI * 2 * b.tumble * e + ((i * 0.618) % 1 - 0.5) * 0.03
+      let angle = half + ((i * 0.618) % 1 - 0.5) * 0.03
       if (power > 0.001) {
         const reach = nearest.sink ? 4 : 9
         const near = Math.exp(-((x - touch.x) ** 2 + (y - touch.y) ** 2) / reach) * power
@@ -379,18 +382,15 @@ export function createWall(canvas) {
       quality = Math.max(1, quality - 0.25)
       resize()
     },
-    // desenha a posição s com o fundo `color`; devolve true enquanto o rato ou a velocidade ainda mexem
-    render(s, dt, hole, color, speed) {
+    // desenha a posição s com o fundo `color`; devolve true enquanto o rato ou o buraco ainda mexem
+    render(s, dt, hole, color) {
       const v = path.evaluate(s)
       camera.position.set(v[0], v[1], v[2])
       camera.lookAt(v[3], v[4], v[5])
-      // em ecrã alto o túnel só se vê com uma lente mais aberta
       const { from, t } = travel(s)
       const nearest = world.forms[Math.min(world.forms.length - 1, from + (t < 0.5 ? 1 : 2))]
-      // depressa, a lente abre e a câmara inclina-se; menos nas paredes, para não se verem as pontas
-      const rush = Math.min(1, Math.abs(speed) / 2.2) * (nearest.plane === null ? 1 : 0.25)
-      const lens = FOV + (world.portrait ? 24 * (1 - clamp(v[7])) : 0) + rush * 30
-      camera.rotateZ(Math.sign(speed) * rush * 0.16)
+      // em ecrã alto o túnel só se vê com uma lente mais aberta
+      const lens = FOV + (world.portrait ? 24 * (1 - clamp(v[7])) : 0)
       const shake = force(hole) * 0.05
       if (shake > 0.0001) {
         camera.rotateX(Math.sin(hole.since * 71) * shake)
@@ -415,11 +415,10 @@ export function createWall(canvas) {
         touch.power += (touch.wanted - touch.power) * follow
       }
       const typing = pressed.size > 0
-      const moving = Math.abs(speed) > 0.004
       const warped = active(hole)
       // o último fotograma depois de tudo parar volta a pôr a câmara direita
-      if (drawn === s && !settling && !typing && !moving && !warped) return false
-      drawn = moving || warped ? null : s
+      if (drawn === s && !settling && !typing && !warped) return false
+      drawn = warped ? null : s
 
       const reach = Math.hypot(v[0] - v[3], v[1] - v[4], v[2] - v[5]) * 0.85
       const unit = reach * Math.tan((lens * Math.PI) / 360)
@@ -451,7 +450,7 @@ export function createWall(canvas) {
       sun.target.position.set(v[3], v[4], v[5])
       sun.position.set(v[3] - 48, v[4] + 58, v[5] + 52)
       renderer.render(scene, camera)
-      return settling || typing || moving || warped
+      return settling || typing || warped
     },
     dispose() {
       mesh.geometry.dispose()

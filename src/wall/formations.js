@@ -27,6 +27,9 @@ const chance = (i, seed = 0) => {
 }
 const legend = (i) => 1 + Math.floor(chance(i, 11) * (CHARS.length - 1))
 
+// filas a mais à volta do ecrã, para a câmara se poder inclinar
+const MARGIN = 2
+
 export function layout(aspect) {
   const portrait = aspect < 1
   const narrow = aspect < 0.62
@@ -38,7 +41,7 @@ export function layout(aspect) {
   const nameTop = portrait ? Math.round(height * 0.24) : Math.max(5, Math.round((height - 18) * 0.4))
   // fração do ecrã onde o nome acaba: a legenda começa daí para baixo
   const nameEnd = (nameTop + step * (lines.length - 1) + 7) / height
-  return { portrait, width, height, cols: width + 6, rows: height + 6, frame: narrow ? 1 : 2, lines, step, nameTop, nameEnd }
+  return { portrait, width, height, cols: width + 2 * MARGIN, rows: height + 2 * MARGIN, frame: narrow ? 1 : 2, lines, step, nameTop, nameEnd }
 }
 
 // Teclado português: [letra, largura]; sem letra é tecla de função
@@ -67,16 +70,16 @@ export function build(aspect) {
     const r = Math.floor(i / L.cols)
     return { c, r, x: c - (L.cols - 1) / 2, y: (L.rows - 1) / 2 - r }
   }
-  const visible = ({ c, r }) => ({ c: c - 3, r: r - 3 })
+  const visible = ({ c, r }) => ({ c: c - MARGIN, r: r - MARGIN })
   const inFrame = (v) => Math.min(v.c, v.r, L.width - 1 - v.c, L.height - 1 - v.r) < L.frame
 
   // a tecla que falta na parede final
-  const hole = { c: 3 + Math.round(L.width * (P ? 0.5 : 0.62)), r: 3 + Math.round(L.height * 0.5) }
+  const hole = { c: MARGIN + Math.round(L.width * (P ? 0.5 : 0.62)), r: MARGIN + Math.round(L.height * 0.5) }
   const key = hole.r * L.cols + hole.c
 
   const make = (place, options = {}) => {
     const f = {
-      lift: 0, tumble: 0, plane: null, p: new Float32Array(n * 3), q: new Float32Array(n * 4), size: new Float32Array(n),
+      lift: 0, plane: null, p: new Float32Array(n * 3), q: new Float32Array(n * 4), size: new Float32Array(n),
       depth: new Float32Array(n), wide: new Float32Array(n), tint: new Float32Array(n * 3), face: new Float32Array(n * 2),
       delay: new Float32Array(n), ...options,
     }
@@ -116,7 +119,7 @@ export function build(aspect) {
     const delay = radial(h) + chance(i) * 0.3
     if (isName(v)) return { p: [h.x, h.y, 0.55], tint: ORANGE, ink: 0.9, delay }
     return { p: [h.x, h.y, 0], tint: inFrame(v) ? GRAPHITE : BONE, ink: inFrame(v) ? 0.8 : 0.3, delay }
-  }, { lift: 6, plane: 0 })
+  }, { lift: 2.5, plane: 0 })
 
   // Idade
   const scale = P ? Math.floor((L.width - 6) / 9) : Math.min(4, Math.floor((L.height - 6) / 7))
@@ -152,7 +155,7 @@ export function build(aspect) {
     if (!isLand(lon, lat)) return { p, size: cell, depth: 0.5, tint: chance(i, 8) > 0.7 ? SOOT : GRAPHITE, ink: 0.2, delay }
     const high = altitude(lon, lat)
     return { p, size: cell, depth: 3 + high * 11, tint: mix(chance(i, 8) > 0.6 ? PINE : GREEN, LEAF, high * 0.8), ink: 0.6, delay }
-  }, { lift: 16, tumble: 1 })
+  }, { lift: 5 })
 
   // Código: um túnel
   const tunnel = make((i) => {
@@ -168,7 +171,7 @@ export function build(aspect) {
       tint: band < 2 ? ORANGE : band === 8 ? BONE : ring % 9 === 0 ? GREY : GRAPHITE, ink: 1,
       delay: 0.7 - (ring / (n / TUBE.around)) * 0.7 + chance(i) * 0.3,
     }
-  }, { lift: 5, tumble: 1 })
+  }, { lift: 2 })
 
   // Web: </> maciço
   const tag = write('</>', 4)
@@ -184,7 +187,7 @@ export function build(aspect) {
       size: tagSize, tint: c > 18 && c < 42 ? ORANGE : BONE, ink: 0.8,
       delay: (c / tag.width) * 0.6 + chance(i) * 0.4,
     }
-  }, { lift: 6, tumble: 1 })
+  }, { lift: 2.5 })
 
   // 3D: um cubo
   const side = Math.floor(Math.sqrt(n / 6))
@@ -204,7 +207,7 @@ export function build(aspect) {
     const v = (Math.floor(i / side) % side) - (side - 1) / 2
     const at = normal.clone().multiplyScalar(6.5).addScaledVector(right, u * cubeSize).addScaledVector(up, v * cubeSize)
     return { p: [cubeX + at.x, cubeY + at.y, DEPTH.cube + at.z], q: orient(right, up, normal), size: cubeSize, tint, ink: 0.7, delay: f / 9 + chance(i) * 0.4 }
-  }, { lift: 6, tumble: 1 })
+  }, { lift: 2.5 })
 
   // Ferramentas: duas fitas enroladas, ligadas por degraus
   const helixX = P ? 0 : 10
@@ -239,7 +242,7 @@ export function build(aspect) {
     }
     at.applyQuaternion(tilt)
     return { p: [helixX + at.x, helixY + at.y, DEPTH.helix + at.z], q: facing(normal.applyQuaternion(tilt), tangent.clone().applyQuaternion(tilt)), ink: 0.8, ...extra }
-  }, { lift: 8, tumble: 1 })
+  }, { lift: 3 })
 
   // Ciclo: um tubo em forma de infinito, que passa por cima de si próprio
   const loopX = P ? 0 : 10.5
@@ -276,7 +279,7 @@ export function build(aspect) {
       p: [loopX + at.x, loopY + at.y, DEPTH.loop + at.z], q: facing(normal, along), size: 0.5, ink: 0.8,
       tint: STEPS[Math.floor((a / track.length) * 4)], delay: (a / track.length) * 0.6 + chance(i) * 0.4,
     }
-  }, { lift: 8, tumble: 1 })
+  }, { lift: 3 })
 
   // Marta's Home: uma casa com jardim; o telhado são as primeiras teclas, para aterrar à parte
   const houseX = P ? 0 : 10
@@ -345,7 +348,7 @@ export function build(aspect) {
       p: [houseX + x, ground - 0.3, DEPTH.house + z], q: facing(Y, X), size: gap, depth: 0.6,
       tint: walk ? BONE : chance(i, 3) > 0.6 ? PINE : GREEN, ink: 0.25, delay: chance(i) * 0.6,
     }
-  }, { lift: 8, tumble: 1 })
+  }, { lift: 3 })
 
   // Ecrãs: um chão ondulado por baixo das imagens
   const wide = Math.ceil(Math.sqrt(n * 0.8))
@@ -357,7 +360,7 @@ export function build(aspect) {
       p: [x, -9 + wave, DEPTH.floor + 16 - z], q: facing(Y, X), size: 1.3, ink: 0.7,
       tint: chance(i, 6) > 0.95 ? ORANGE : chance(i, 6) > 0.9 ? GREEN : GRAPHITE, delay: (z / 80) * 0.6 + chance(i) * 0.3,
     }
-  }, { lift: 6, tumble: 1 })
+  }, { lift: 2.5 })
 
   // Números: uma cidade em que cada prédio é uma tecla esticada
   const block = P ? 0.42 : 0.44
@@ -379,7 +382,7 @@ export function build(aspect) {
       tint: street ? GREY : pick > 0.9 ? ORANGE : pick > 0.82 ? GREEN : pick > 0.55 ? BONE : GRAPHITE,
       delay: (1 - middle) * 0.5 + chance(i) * 0.4,
     }
-  }, { lift: 6, tumble: 1 })
+  }, { lift: 2.5 })
 
   // Teclado
   const unit = 2.3
@@ -408,7 +411,7 @@ export function build(aspect) {
       p: [(c - (cols - 1) / 2) * gap, (rest / cols / 2 - r) * gap, DEPTH.keyboard - 9], size: gap, tint: chance(i, 7) > 0.85 ? RUST : ORANGE, ink: 0.25,
       delay: chance(i) * 0.6,
     }
-  }, { lift: 8, tumble: 1, plane: DEPTH.keyboard + 1.2, sink: true })
+  }, { lift: 3, plane: DEPTH.keyboard + 1.2, sink: true })
 
   // Fim: a parede com um lugar vazio
   const spot = home(key)
@@ -418,7 +421,7 @@ export function build(aspect) {
       p: [h.x, h.y, DEPTH.end], tint: inFrame(visible(h)) ? ORANGE : chance(i, 7) > 0.85 ? SOOT : GRAPHITE, ink: 0.16,
       delay: radial(h, spot.x, spot.y) * 0.8 + chance(i) * 0.2,
     }
-  }, { lift: 8, tumble: 1, plane: DEPTH.end })
+  }, { lift: 3, plane: DEPTH.end })
 
   return {
     ...L, n, key, roof, spot, map: { w: mapCols * cell, h: mapRows * cell },

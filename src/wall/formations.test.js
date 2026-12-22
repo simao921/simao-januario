@@ -5,7 +5,7 @@ import { CHARS, code } from './legends.js'
 import { write } from './glyphs.js'
 import { isLand } from './portugal.js'
 import { virar } from './virar.js'
-import { HOLD, LAST, SCENES, background, travel } from '../motion.js'
+import { GALLERY, HOLD, LAST, SCENES, background, toScene, toScreens, travel } from '../motion.js'
 
 for (const [label, aspect] of Object.entries({ computador: 16 / 9, ultralargo: 2.4, tablet: 0.75, quadrado: 1, deitado: 2.16, telemovel: 0.46 })) {
   test(`${label}: formações completas e finitas`, () => {
@@ -82,4 +82,10 @@ test('ciclo: o infinito fecha-se sem falha na junção', () => {
     const gap = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]))
     assert.ok(gap(rings[0], rings.at(-1)) < gap(rings[0], rings[1]) * 1.2)
   }
+})
+
+test('scroll: a posição na página e a cena correspondem nos dois sentidos', () => {
+  for (let s = 0; s <= LAST; s += 0.01) assert.ok(Math.abs(toScene(toScreens(s)) - s) < 1e-9)
+  // cada projeto da galeria tem pelo menos um terço de ecrã de scroll
+  assert.ok((toScreens(GALLERY.to) - toScreens(GALLERY.from)) / 6 > 0.33)
 })

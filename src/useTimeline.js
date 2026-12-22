@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { LAST, SCENE_SCREENS, background, clamp, ease, ramp } from './motion.js'
+import { LAST, background, clamp, ease, ramp, toScene, toScreens } from './motion.js'
 import { active, blast, createHole, hold, release, shade, step } from './hole.js'
 import { START, WORDS, score, type as play } from './typing.js'
 import { virar } from './wall/virar.js'
@@ -22,7 +22,6 @@ export function useTimeline(root, canvas) {
     let s = null
     let current = -1
     let game = START
-    let speed = 0
     let holding = 0
     const hole = createHole()
     const stage = main.querySelector('.stage')
@@ -32,28 +31,33 @@ export function useTimeline(root, canvas) {
 
     const measured = () => {
       // medido na página e não em innerHeight, que muda com a barra do telemóvel
-      const scene = (main.offsetHeight / (LAST * SCENE_SCREENS + 1)) * SCENE_SCREENS
-      return Math.min(LAST, Math.max(0, window.scrollY / scene))
+      const screen = main.offsetHeight / (toScreens(LAST) + 1)
+      return Math.min(LAST, Math.max(0, toScene(window.scrollY / screen)))
     }
     const read = () => (calm.matches ? Math.min(LAST, Math.round(measured())) : measured())
 
+    // só toca na página quando o valor muda mesmo: a maior parte das cenas está parada
+    const set = (el, name, value) => {
+      if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
+    }
     const paint = (color) => {
       // o texto também cai no buraco
-      stage.classList.toggle('falling', hole.pull > 0.002)
-      stage.style.setProperty('--pull', hole.pull.toFixed(4))
-      stage.style.setProperty('--hx', `${hole.x}px`)
-      stage.style.setProperty('--hy', `${hole.y}px`)
-      main.style.setProperty('--bg', `rgb(${color.join(' ')})`)
+      if (stage.classList.toggle('falling', hole.pull > 0.002)) {
+        stage.style.setProperty('--pull', hole.pull.toFixed(4))
+        stage.style.setProperty('--hx', `${hole.x}px`)
+        stage.style.setProperty('--hy', `${hole.y}px`)
+      }
+      set(stage, 'background-color', `rgb(${color.join(', ')})`)
       scenes.forEach((el, i) => {
         const enter = i === 0 ? ease(ramp(intro, 0.55, 1)) : ease(ramp(s, i - 0.24, i + 0.02))
         const leave = i === scenes.length - 1 ? 0 : ease(ramp(s, i + 0.4, i + 0.58))
-        el.style.setProperty('--in', enter.toFixed(4))
-        el.style.setProperty('--out', leave.toFixed(4))
+        set(el, '--in', enter.toFixed(3))
+        set(el, '--out', leave.toFixed(3))
         el.classList.toggle('on', enter > 0.5 && leave < 0.5)
       })
       // as imagens andam sempre com o scroll, também com movimento reduzido: é a única forma de as ver todas
       const screens = scenes.indexOf(strip)
-      strip.style.setProperty('--p', ramp(calm.matches ? measured() : s, screens - 0.12, screens + 0.44).toFixed(4))
+      set(strip, '--p', ramp(calm.matches ? measured() : s, screens + 0.06, screens + 0.42).toFixed(4))
       const now = Math.min(scenes.length - 1, Math.floor(s + 0.3))
       if (now !== current) {
         current = now
@@ -61,9 +65,11 @@ export function useTimeline(root, canvas) {
         dots.forEach((dot, i) => (i === now ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current')))
       }
       // o valor mostrado é o progresso real dentro da cena do código
-      const local = ramp(s, 2.8, 3.55)
-      live.scroll.textContent = local.toFixed(3)
-      live.angle.textContent = `${Math.round((virar(local, 0.5) * 180) / Math.PI)}°`
+      if (s > 2.7 && s < 3.7) {
+        const local = ramp(s, 2.8, 3.55)
+        live.scroll.textContent = local.toFixed(3)
+        live.angle.textContent = `${Math.round((virar(local, 0.5) * 180) / Math.PI)}°`
+      }
       live.clock.textContent = lisbon.format(new Date())
     }
 
@@ -72,14 +78,12 @@ export function useTimeline(root, canvas) {
       const dt = Math.min(0.05, elapsed)
       const target = read()
       s ??= target
-      const last = s
-      s = calm.matches || Math.abs(target - s) < 0.0002 ? target : s + (target - s) * (1 - Math.exp(-dt * 6))
+      s = calm.matches || Math.abs(target - s) < 0.0002 ? target : s + (target - s) * (1 - Math.exp(-dt * 14))
       if (wall || main.classList.contains('no-webgl')) intro = calm.matches ? 1 : clamp(intro + dt / INTRO)
       step(hole, dt)
-      speed += ((calm.matches ? 0 : (s - last) / dt) - speed) * (1 - Math.exp(-dt * 10))
       const color = shade(background(s), hole)
       paint(color)
-      const settling = wall?.render(s - 0.56 * (1 - ease(intro)), dt, hole, color, speed)
+      const settling = wall?.render(s - 0.56 * (1 - ease(intro)), dt, hole, color)
       // acima de um quarto de segundo é o separador escondido, não a máquina lenta
       if (before && intro === 1 && elapsed < 0.25) wall?.pace(elapsed)
       const busy = s !== target || settling || active(hole) || (wall && intro < 1)
