@@ -160,8 +160,6 @@ export default function App() {
           <a className="button" href="#inicio">Voltar ao início</a>
         </Scene>
 
-        <button className="sound" type="button" aria-pressed="false">Ligar som</button>
-
         <nav aria-label="Cenas">
           {CHAPTERS.map(([id, label]) => (
             <a href={`#${id}`} key={id}><span>{label}</span></a>

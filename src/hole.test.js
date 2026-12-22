@@ -12,7 +12,8 @@ test('buraco negro: puxa até ao máximo, explode e acaba por parar', () => {
   hold(hole, 10, 20)
   run(hole, 3)
   assert.equal(hole.pull, 1)
-  assert.equal(release(hole), 1.45)
+  release(hole)
+  assert.equal(hole.strength, 1.45)
   run(hole, 0.2)
   assert.ok(force(hole) > 0.6)
   run(hole, 4)
@@ -21,7 +22,9 @@ test('buraco negro: puxa até ao máximo, explode e acaba por parar', () => {
 })
 
 test('buraco negro: largar sem ter carregado não faz nada', () => {
-  assert.equal(release(createHole()), 0)
+  const hole = createHole()
+  release(hole)
+  assert.equal(active(hole), false)
 })
 
 test('buraco negro: a cor volta à original e nunca sai de 0 a 255', () => {

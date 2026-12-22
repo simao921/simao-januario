@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { LAST, SCENE_SCREENS, background, clamp, ease, ramp } from './motion.js'
 import { active, blast, createHole, hold, release, shade, step } from './hole.js'
-import { createSound } from './sound.js'
 import { START, WORDS, score, type as play } from './typing.js'
 import { virar } from './wall/virar.js'
 
@@ -26,9 +25,7 @@ export function useTimeline(root, canvas) {
     let speed = 0
     let holding = 0
     const hole = createHole()
-    const sound = createSound()
     const stage = main.querySelector('.stage')
-    const button = main.querySelector('.sound')
     const board = scenes.findIndex((el) => el.classList.contains('teclado'))
     const lisbon = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' })
     const strip = main.querySelector('.projetos')
@@ -80,8 +77,6 @@ export function useTimeline(root, canvas) {
       if (wall || main.classList.contains('no-webgl')) intro = calm.matches ? 1 : clamp(intro + dt / INTRO)
       step(hole, dt)
       speed += ((calm.matches ? 0 : (s - last) / dt) - speed) * (1 - Math.exp(-dt * 10))
-      sound.scroll(Math.abs(s - last))
-      sound.pull(hole.pull)
       const color = shade(background(s), hole)
       paint(color)
       const settling = wall?.render(s - 0.56 * (1 - ease(intro)), dt, hole, color, speed)
@@ -132,14 +127,9 @@ export function useTimeline(root, canvas) {
       if (holding) {
         clearTimeout(holding)
         holding = 0
-        if (e.type === 'pointerup' && current !== board) sound.blast(blast(hole, 0.3, e.clientX, e.clientY))
-      } else if (hole.held) sound.blast(release(hole))
+        if (e.type === 'pointerup' && current !== board) blast(hole, 0.3, e.clientX, e.clientY)
+      } else release(hole)
       wake()
-    }
-    const toggle = () => {
-      const on = sound.toggle()
-      button.setAttribute('aria-pressed', on)
-      button.textContent = on ? 'Desligar som' : 'Ligar som'
     }
     const show = () => {
       const word = WORDS[game.word]
@@ -158,7 +148,6 @@ export function useTimeline(root, canvas) {
         show()
       }
       if (!calm.matches) wall?.press(e.key)
-      if (e.key !== ' ') sound.key(e.key)
       wake()
     }
     const minute = setInterval(wake, 15000)
@@ -175,7 +164,6 @@ export function useTimeline(root, canvas) {
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
     window.addEventListener('blur', up)
-    button.addEventListener('click', toggle)
     window.addEventListener('keydown', type)
     document.documentElement.addEventListener('pointerleave', leave)
     calm.addEventListener('change', wake)
@@ -206,8 +194,6 @@ export function useTimeline(root, canvas) {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
       window.removeEventListener('blur', up)
-      button.removeEventListener('click', toggle)
-      sound.close()
       window.removeEventListener('keydown', type)
       clearInterval(minute)
       document.documentElement.removeEventListener('pointerleave', leave)

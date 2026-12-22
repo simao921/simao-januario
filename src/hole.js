@@ -9,14 +9,13 @@ export function hold(hole, x, y) {
 
 // largar: quanto mais puxou, maior a explosão; um toque rápido dá só uma onda
 export function release(hole) {
-  if (!hole.held) return 0
+  if (!hole.held) return
   hole.held = false
-  return blast(hole, 0.45 + hole.pull)
+  blast(hole, 0.45 + hole.pull)
 }
 
 export function blast(hole, strength, x = hole.x, y = hole.y) {
   Object.assign(hole, { strength, since: 0, x, y })
-  return strength
 }
 
 export const force = (hole) => hole.strength * (1 - Math.exp(-hole.since * 14)) * Math.exp(-hole.since * 2.3)

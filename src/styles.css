@@ -141,24 +141,6 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .button { padding: 0.85rem 1.3rem; color: var(--ink); background: var(--bone); font-weight: 700; text-decoration: none; }
 a.button:hover { color: var(--bone); background: var(--orange); }
 
-.sound {
-  position: absolute;
-  top: calc(3.5vw + 0.8rem);
-  right: calc(3.5vw + 0.8rem);
-  min-height: 2.5rem;
-  padding: 0.5rem 1rem;
-  color: var(--bone);
-  background: var(--ink);
-  border: 0;
-  border-radius: 7px;
-  box-shadow: 0 0 0 2px var(--bone);
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.sound[aria-pressed='true'] { color: var(--ink); background: var(--bone); box-shadow: 0 0 0 2px var(--ink); }
-
 nav { position: absolute; right: calc(3.5vw + 0.5rem); top: 50%; display: grid; transform: translateY(-50%); }
 nav a { position: relative; display: grid; place-items: center; width: 28px; height: 28px; }
 nav a::before {
@@ -203,7 +185,6 @@ nav a:hover span, nav a:focus-visible span { opacity: 1; }
   .strip { --w: 82vw; margin-left: 0; }
   .codigo pre { font-size: clamp(0.62rem, 3.05vw, 1.2rem); padding: 0.9rem; }
   nav { inset: calc(3vw + 0.9rem) 0 auto; justify-content: center; grid-auto-flow: column; transform: none; }
-  .sound { top: calc(3vw + 3.4rem); right: calc(3vw + 0.7rem); }
   nav a { width: min(28px, 7.2vw); }
   nav span { right: auto; top: 100%; margin: 0.35rem 0 0; }
 }
